@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Optimizador Lineal Pro</title>
+    <style>
+        :root {
+            --bg-color: #f4f7fc;
+            --text-color: #333;
+            --header-color: #ffffff;
+            --primary-color: #4a90e2;
+            --primary-hover: #357abd;
+            --border-color: #dfe3e8;
+            --table-header-bg: #f2f3f5;
+            --solution-bg: #e6f4ea;
+            --solution-text: #1d6a33;
+            --error-bg: #fbe9e7;
+            --error-text: #c62828;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        html.dark-mode {
+            --bg-color: #121212;
+            --text-color: #e0e0e0;
+            --header-color: #1e1e1e;
+            --primary-color: #5d9cec;
+            --primary-hover: #4a8ee8;
+            --border-color: #333;
+            --table-header-bg: #2a2a2a;
+            --solution-bg: #1e3a24;
+            --solution-text: #a5d6a7;
+            --error-bg: #3c1e1e;
+            --error-text: #ffab91;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .header {
+            background-color: var(--header-color);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            color: var(--primary-color);
+            font-size: 1.5rem;
+        }
+
+        .theme-switcher {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 2rem;
+        }
+
+        .card {
+            background-color: var(--header-color);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-button {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-color);
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .tab-button.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        #text-input-area {
+            width: 100%;
+            height: 200px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            resize: vertical;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        label, h2, h3 { color: var(--text-color); }
+        h2 { text-align: left; margin-top: 0; }
+        h3 { border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+
+        input, select, button {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        button {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: bold;
+            grid-column: 1 / -1; /* Ocupa todo el ancho */
+        }
+
+        button:hover { background: var(--primary-hover); }
+
+        #results { margin-top: 2rem; }
+
+        .solution, .error {
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .solution {
+            background-color: var(--solution-bg);
+            color: var(--solution-text);
+            border: 1px solid var(--solution-text);
+        }
+
+        .error {
+            background-color: var(--error-bg);
+            color: var(--error-text);
+            border: 1px solid var(--error-text);
+        }
+
+        details {
+            margin-bottom: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        summary {
+            font-weight: bold;
+            padding: 1rem;
+            cursor: pointer;
+            background-color: var(--table-header-bg);
+        }
+
+        .iteration-content { padding: 1rem; overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        th, td {
+            border: 1px solid var(--border-color);
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        th { background-color: var(--table-header-bg); }
+        .pivot-col { background-color: rgba(255, 235, 59, 0.2); }
+        .pivot-row { background-color: rgba(74, 144, 226, 0.2); }
+        .pivot { background-color: var(--primary-color) !important; color: white; }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <h1>Optimizador Lineal Pro</h1>
+        <div class="theme-switcher" onclick="toggleTheme()">
+            <span id="theme-icon">🌙</span>
+            <span id="theme-text">Modo Oscuro</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <div class="tabs">
+                <button class="tab-button active" onclick="openTab('manual')">Entrada Manual</button>
+                <button class="tab-button" onclick="openTab('text')">Entrada por Texto</button>
+            </div>
+
+            <div id="manual" class="tab-content active">
+                <h2>Definir Problema Manualmente</h2>
+                <div class="form-grid" id="plForm">
+                    <div>
+                        <label for="numVars">Variables de Decisión:</label>
+                        <input type="number" id="numVars" min="1" max="10" value="2" onchange="generateInputs()">
+                    </div>
+                    <div>
+                        <label for="numConstraints">Restricciones:</label>
+                        <input type="number" id="numConstraints" min="1" max="10" value="2" onchange="generateInputs()">
+                    </div>
+                </div>
+                <div id="inputsContainer" style="margin-top: 1.5rem;"></div>
+            </div>
+
+            <div id="text" class="tab-content">
+                <h2>Introducir Problema Completo</h2>
+                <textarea id="text-input-area" placeholder="Ejemplo:&#10;Maximizar Z = 3x1 + 5x2&#10;Sujeto a:&#10;x1 <= 4&#10;2x2 <= 12&#10;3x1 + 2x2 <= 18"></textarea>
+            </div>
+            
+            <div class="form-grid" style="margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 2rem;">
+                 <div>
+                    <label for="optimizationType">Tipo de Optimización:</label>
+                    <select id="optimizationType">
+                        <option value="max">Maximizar</option>
+                        <option value="min">Minimizar</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="method">Método de Resolución:</label>
+                    <select id="method">
+                        <option value="simplex">Método Simplex (solo ≤)</option>
+                        <option value="twoPhase">Método de Dos Fases</option>
+                        <option value="bigM">Método de la Gran M</option>
+                    </select>
+                </div>
+                <button type="button" onclick="solvePL()">Resolver Problema</button>
+            </div>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        // --- LÓGICA DE LA INTERFAZ (UI) ---
+        
+        function openTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            html.classList.toggle('dark-mode');
+            const isDark = html.classList.contains('dark-mode');
+            document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+            document.getElementById('theme-text').textContent = isDark ? 'Modo Claro' : 'Modo Oscuro';
+        }
+
+        // --- LÓGICA PARA ENTRADA MANUAL ---
+        function generateInputs() {
+            // (Esta función es casi idéntica a la versión anterior)
+            const numVars = parseInt(document.getElementById('numVars').value);
+            const numConstraints = parseInt(document.getElementById('numConstraints').value);
+            const container = document.getElementById('inputsContainer');
+            container.innerHTML = ''; 
+
+            let objHtml = '<h3>Función Objetivo</h3><div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">';
+            for (let i = 1; i <= numVars; i++) {
+                objHtml += `<div style="display:flex; align-items:center; gap:5px;"><input type="number" id="obj_${i}" value="0" step="any"><label for="obj_${i}">x<sub>${i}</sub></label>${i < numVars ? ' + ' : ''}</div>`;
+            }
+            objHtml += '</div>';
+            container.innerHTML += objHtml;
+
+            let constHtml = '<h3>Restricciones</h3>';
+            for (let j = 1; j <= numConstraints; j++) {
+                constHtml += `<div style="display: flex; gap: 10px; align-items: center; margin-bottom: 1rem; flex-wrap: wrap;">`;
+                for (let i = 1; i <= numVars; i++) {
+                    constHtml += `<div style="display:flex; align-items:center; gap:5px;"><input type="number" id="rest_${j}_${i}" value="0" step="any"><label>x<sub>${i}</sub></label>${i < numVars ? ' + ' : ''}</div>`;
+                }
+                constHtml += `
+                    <select id="restType_${j}">
+                        <option value="le">≤</option>
+                        <option value="ge">≥</option>
+                        <option value="eq">=</option>
+                    </select>
+                    <input type="number" id="rhs_${j}" value="0" step="any">
+                </div>`;
+            }
+            container.innerHTML += constHtml;
+        }
+        
+        // Generar campos iniciales al cargar la página
+        document.addEventListener('DOMContentLoaded', generateInputs);
+
+        // --- LÓGICA DEL ANALIZADOR DE TEXTO (PARSER) ---
+        
+        /**
+         * Parsea un problema de PL desde un string.
+         * @returns {Object} Un objeto con la estructura del problema.
+         */
+        function parseProblemFromText() {
+            const text = document.getElementById('text-input-area').value;
+            const lines = text.split('\n').filter(line => line.trim() !== '');
+
+            const problem = {
+                objective: [],
+                constraints: [],
+                rhs: [],
+                types: [],
+                optimizationType: 'max',
+            };
+
+            const varMap = new Map();
+            let varCounter = 0;
+
+            function getVarIndex(name) {
+                if (!varMap.has(name)) {
+                    varMap.set(name, varCounter++);
+                }
+                return varMap.get(name);
+            }
+
+            // Regex para capturar términos como: +3x1, -5.5y, x2
+            const termRegex = /([+\-]?\s*\d*\.?\d*)\s*\*?\s*([a-zA-Z]+\d*)/g;
+            
+            // --- Parsear Función Objetivo ---
+            const objLine = lines.shift();
+            if (!objLine) throw new Error("No se encontró la función objetivo.");
+
+            const objMatch = objLine.match(/^(max|min|maximizar|minimizar)\s*z?\s*=\s*(.*)/i);
+            if (!objMatch) throw new Error("Formato de función objetivo no válido.");
+            
+            problem.optimizationType = objMatch[1].toLowerCase().startsWith('min') ? 'min' : 'max';
+            const objTerms = objMatch[2];
+            
+            for (const match of objTerms.matchAll(termRegex)) {
+                let coeff = parseFloat(match[1].replace(/\s/g, '')) || (match[1].includes('-') ? -1 : 1);
+                const varName = match[2];
+                const varIndex = getVarIndex(varName);
+                problem.objective[varIndex] = coeff;
+            }
+
+            // Saltar línea "Sujeto a" si existe
+            if (lines[0] && lines[0].trim().match(/^(sujeto\s+a|s\.t\.|st):?$/i)) {
+                lines.shift();
+            }
+
+            // --- Parsear Restricciones ---
+            for (const line of lines) {
+                const constraintMatch = line.match(/(.*)\s*(<=|>=|=)\s*(.*)/);
+                if (!constraintMatch) continue;
+
+                const lhs = constraintMatch[1];
+                const type = constraintMatch[2];
+                const rhs = parseFloat(constraintMatch[3]);
+
+                const constraintRow = [];
+                for (const match of lhs.matchAll(termRegex)) {
+                    let coeff = parseFloat(match[1].replace(/\s/g, '')) || (match[1].includes('-') ? -1 : 1);
+                    const varName = match[2];
+                    const varIndex = getVarIndex(varName);
+                    constraintRow[varIndex] = coeff;
+                }
+                
+                problem.constraints.push(constraintRow);
+                problem.rhs.push(rhs);
+                problem.types.push(type === '<=' ? 'le' : (type === '>=' ? 'ge' : 'eq'));
+            }
+
+            // Rellenar con ceros los coeficientes de variables no presentes
+            const numVars = varMap.size;
+            problem.objective = Array.from({length: numVars}, (_, i) => problem.objective[i] || 0);
+            problem.constraints.forEach(row => {
+                for (let i = 0; i < numVars; i++) {
+                    if (row[i] === undefined) row[i] = 0;
+                }
+            });
+            
+            return problem;
+        }
+
+        // --- LÓGICA PRINCIPAL DE RESOLUCIÓN ---
+        // (El motor Simplex es el mismo de la versión anterior)
+        
+        const EPSILON = 1e-9;
+
+        function solvePL() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p>Procesando...</p>';
+            
+            try {
+                let problemData;
+                const activeTab = document.querySelector('.tab-content.active').id;
+
+                if (activeTab === 'text') {
+                    // --- Obtener datos desde el analizador de texto ---
+                    problemData = parseProblemFromText();
+                    
+                } else {
+                    // --- Obtener datos desde la entrada manual ---
+                    const numVars = parseInt(document.getElementById('numVars').value);
+                    const numConstraints = parseInt(document.getElementById('numConstraints').value);
+                    let objective = [];
+                    for (let i = 1; i <= numVars; i++) objective.push(parseFloat(document.getElementById(`obj_${i}`).value) || 0);
+                    let constraints = [], rhs = [], types = [];
+                    for (let j = 1; j <= numConstraints; j++) {
+                        let row = [];
+                        for (let i = 1; i <= numVars; i++) row.push(parseFloat(document.getElementById(`rest_${j}_${i}`).value) || 0);
+                        constraints.push(row);
+                        rhs.push(parseFloat(document.getElementById(`rhs_${j}`).value) || 0);
+                        types.push(document.getElementById(`restType_${j}`).value);
+                    }
+                    problemData = { objective, constraints, rhs, types };
+                }
+
+                // --- Continuar con la lógica de resolución común ---
+                const optimizationType = document.getElementById('optimizationType').value;
+                const method = document.getElementById('method').value;
+
+                let { objective, constraints, rhs, types } = problemData;
+                
+                // Estandarización
+                let isMinProblem = optimizationType === 'min';
+                if (isMinProblem) {
+                    objective = objective.map(c => -c);
+                }
+
+                for (let i = 0; i < constraints.length; i++) {
+                    if (rhs[i] < 0) {
+                        rhs[i] *= -1;
+                        constraints[i] = constraints[i].map(c => -c);
+                        if (types[i] === 'le') types[i] = 'ge';
+                        else if (types[i] === 'ge') types[i] = 'le';
+                    }
+                }
+                
+                if (method === 'simplex' && types.some(t => t !== 'le')) {
+                    throw new Error("El método Simplex estándar solo funciona con restricciones '≤'. Por favor, use Dos Fases o Gran M.");
+                }
+
+                let solution;
+                const numVars = objective.length;
+                if (method === 'simplex') {
+                    solution = simplexMethod(objective, constraints, rhs, types);
+                } else if (method === 'twoPhase') {
+                    solution = twoPhaseMethod(objective, constraints, rhs, types, numVars);
+                } else if (method === 'bigM') {
+                    solution = bigMMethod(objective, constraints, rhs, types, numVars);
+                }
+                
+                displayResults(solution, numVars, isMinProblem);
+
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error"><strong>Error:</strong> ${error.message}</div>`;
+            }
+        }
+        
+        // ... (El resto de las funciones: simplexMethod, twoPhaseMethod, bigMMethod, createInitialTableau, solveTableau son idénticas a la versión anterior) ...
+        // Se pegan aquí para que el código sea autocontenido.
+        
+        function simplexMethod(objective, constraints, rhs, types) {
+            const { tableau, basis, numDecisionVars } = createInitialTableau(objective, constraints, rhs, types, 'simplex');
+            const result = solveTableau(tableau, basis, numDecisionVars, 'Simplex');
+            return { ...result, method: 'Simplex' };
+        }
+
+        function bigMMethod(objective, constraints, rhs, types, numVars) {
+            const M = 1e6;
+            const { tableau, basis, numDecisionVars, artificialVarsIndices } = createInitialTableau(objective, constraints, rhs, types, 'bigM', M);
+
+            for (let i = 0; i < basis.length; i++) {
+                if (artificialVarsIndices.includes(basis[i])) {
+                    const pivotRow = tableau[i + 1];
+                    const zRow = tableau[0];
+                    for (let j = 0; j < zRow.length; j++) {
+                        zRow[j] -= M * pivotRow[j];
+                    }
+                }
+            }
+            
+            const result = solveTableau(tableau, basis, numVars, 'Gran M');
+            
+            for(let i = 0; i < result.basis.length; i++){
+                if(artificialVarsIndices.includes(result.basis[i]) && Math.abs(result.tableau[i+1][result.tableau[0].length-1]) > EPSILON){
+                    result.status = 'Infactible';
+                    break;
+                }
+            }
+            
+            return { ...result, method: 'Gran M' };
+        }
+
+        function twoPhaseMethod(objective, constraints, rhs, types, numVars) {
+            const { tableau: phase1Tableau, basis: phase1Basis, numDecisionVars, artificialVarsIndices } = createInitialTableau(objective, constraints, rhs, types, 'twoPhase');
+            
+            if (artificialVarsIndices.length === 0) {
+                return simplexMethod(objective, constraints, rhs, types);
+            }
+
+            for (let i = 0; i < phase1Basis.length; i++) {
+                if (artificialVarsIndices.includes(phase1Basis[i])) {
+                     const pivotRow = phase1Tableau[i + 1];
+                     const zRow = phase1Tableau[0];
+                     for (let j = 0; j < zRow.length; j++) {
+                        zRow[j] -= pivotRow[j];
+                     }
+                }
+            }
+
+            const phase1Result = solveTableau(phase1Tableau, phase1Basis, numVars, 'Dos Fases (Fase 1)');
+            
+            const zValuePhase1 = phase1Result.tableau[0][phase1Result.tableau[0].length - 1];
+            if (Math.abs(zValuePhase1) > EPSILON) {
+                return { ...phase1Result, status: 'Infactible', method: 'Dos Fases' };
+            }
+
+            let phase2Tableau = phase1Result.tableau.map(row => row.slice());
+            const phase2Basis = phase1Result.basis.slice();
+            
+            const newZRow = Array(phase2Tableau[0].length).fill(0);
+            for(let i=0; i<numVars; i++){ newZRow[i] = -objective[i]; }
+            phase2Tableau[0] = newZRow;
+
+            for(let i = 0; i < phase2Basis.length; i++){
+                const basisVarIndex = phase2Basis[i];
+                if(basisVarIndex < numVars){
+                    const c_b = -objective[basisVarIndex];
+                    const pivotRow = phase2Tableau[i+1];
+                    const zRow = phase2Tableau[0];
+                    for(let j=0; j<zRow.length; j++){ zRow[j] -= c_b * pivotRow[j]; }
+                }
+            }
+
+            const phase2Result = solveTableau(phase2Tableau, phase2Basis, numVars, 'Dos Fases (Fase 2)');
+            
+            return {
+                iterations: [...phase1Result.iterations, ...phase2Result.iterations],
+                status: phase2Result.status,
+                tableau: phase2Result.tableau,
+                basis: phase2Result.basis,
+                method: 'Dos Fases'
+            };
+        }
+
+        function createInitialTableau(objective, constraints, rhs, types, method, M = 1e6) {
+            const numDecisionVars = objective.length;
+            const numConstraints = constraints.length;
+            
+            let numSlack = 0, numSurplus = 0, numArtificial = 0;
+            types.forEach(type => {
+                if (type === 'le') numSlack++;
+                else if (type === 'ge') { numSurplus++; numArtificial++; }
+                else if (type === 'eq') numArtificial++;
+            });
+
+            const numTotalVars = numDecisionVars + numSlack + numSurplus + numArtificial;
+            const tableau = Array(numConstraints + 1).fill(0).map(() => Array(numTotalVars + 1).fill(0));
+            const basis = [];
+            const artificialVarsIndices = [];
+
+            if (method === 'twoPhase') {
+                let artIndex = numDecisionVars + numSlack + numSurplus;
+                types.forEach(type => {
+                    if (type === 'ge' || type === 'eq') { tableau[0][artIndex] = 1; artIndex++; }
+                });
+            } else {
+                 for (let i = 0; i < numDecisionVars; i++) { tableau[0][i] = -objective[i]; }
+                if (method === 'bigM') {
+                    let artIndex = numDecisionVars + numSlack + numSurplus;
+                    types.forEach(type => {
+                        if (type === 'ge' || type === 'eq') { tableau[0][artIndex] = M; artIndex++; }
+                    });
+                }
+            }
+
+            let slackIdx = numDecisionVars;
+            let surplusIdx = numDecisionVars + numSlack;
+            let artificialIdx = numDecisionVars + numSlack + numSurplus;
+
+            for (let i = 0; i < numConstraints; i++) {
+                for (let j = 0; j < numDecisionVars; j++) { tableau[i + 1][j] = constraints[i][j]; }
+                tableau[i + 1][numTotalVars] = rhs[i];
+
+                if (types[i] === 'le') {
+                    tableau[i + 1][slackIdx] = 1;
+                    basis.push(slackIdx++);
+                } else if (types[i] === 'ge') {
+                    tableau[i + 1][surplusIdx] = -1;
+                    tableau[i + 1][artificialIdx] = 1;
+                    basis.push(artificialIdx);
+                    artificialVarsIndices.push(artificialIdx);
+                    surplusIdx++; artificialIdx++;
+                } else if (types[i] === 'eq') {
+                    tableau[i + 1][artificialIdx] = 1;
+                    basis.push(artificialIdx);
+                    artificialVarsIndices.push(artificialIdx);
+                    artificialIdx++;
+                }
+            }
+
+            return { tableau, basis, numDecisionVars, artificialVarsIndices };
+        }
+
+        function solveTableau(initialTableau, initialBasis, numDecisionVars, phaseName) {
+            let tableau = initialTableau.map(row => [...row]);
+            let basis = [...initialBasis];
+            const iterations = [];
+            let iterCount = 0;
+            const MAX_ITERATIONS = 50;
+
+            while (iterCount < MAX_ITERATIONS) {
+                iterations.push({
+                    name: `${phaseName} - Iteración ${iterCount}`,
+                    tableau: tableau.map(row => [...row]),
+                    basis: [...basis],
+                    pivotCol: -1, pivotRow: -1
+                });
+                const lastIteration = iterations[iterations.length-1];
+
+                const zRow = tableau[0];
+                let pivotCol = -1, maxNeg = 0;
+                for (let j = 0; j < zRow.length - 1; j++) {
+                    if (zRow[j] < -EPSILON && zRow[j] < maxNeg) {
+                        maxNeg = zRow[j];
+                        pivotCol = j;
+                    }
+                }
+                
+                if (pivotCol === -1) { return { status: 'Óptima', iterations, tableau, basis }; }
+                lastIteration.pivotCol = pivotCol;
+
+                let pivotRow = -1, minRatio = Infinity;
+                for (let i = 1; i < tableau.length; i++) {
+                    if (tableau[i][pivotCol] > EPSILON) {
+                        const ratio = tableau[i][tableau[0].length - 1] / tableau[i][pivotCol];
+                        if (ratio < minRatio) {
+                            minRatio = ratio;
+                            pivotRow = i;
+                        }
+                    }
+                }
+                
+                if (pivotRow === -1) { return { status: 'No Acotada', iterations, tableau, basis }; }
+                lastIteration.pivotRow = pivotRow - 1;
+
+                const pivotElement = tableau[pivotRow][pivotCol];
+                basis[pivotRow - 1] = pivotCol;
+
+                for (let j = 0; j < tableau[pivotRow].length; j++) { tableau[pivotRow][j] /= pivotElement; }
+
+                for (let i = 0; i < tableau.length; i++) {
+                    if (i !== pivotRow) {
+                        const multiplier = tableau[i][pivotCol];
+                        for (let j = 0; j < tableau[i].length; j++) {
+                            tableau[i][j] -= multiplier * tableau[pivotRow][j];
+                        }
+                    }
+                }
+                iterCount++;
+            }
+             return { status: 'Excedido Límite de Iteraciones', iterations, tableau, basis };
+        }
+
+        function displayResults(solution, numVars, isMinProblem) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = ''; // Limpiar resultados anteriores
+            
+            // --- Mostrar Solución Final Primero ---
+            let solutionHtml = `<div class="solution"><h3>Solución Final (${solution.status})</h3>`;
+            if (solution.status === 'Óptima') {
+                let zValue = solution.tableau[0][solution.tableau[0].length - 1];
+                if (isMinProblem) zValue *= -1;
+
+                solutionHtml += `<p><strong>Valor Óptimo de Z = ${zValue.toFixed(4)}</strong></p>`;
+                
+                const finalValues = Array(numVars).fill(0);
+                solution.basis.forEach((varIndex, i) => {
+                    if (varIndex < numVars) {
+                        finalValues[varIndex] = solution.tableau[i + 1][solution.tableau[0].length - 1];
+                    }
+                });
+                
+                for(let i=0; i < numVars; i++){
+                    solutionHtml += `<p>x<sub>${i+1}</sub> = ${finalValues[i].toFixed(4)}</p>`;
+                }
+
+            } else {
+                 solutionHtml += `<p>El problema es <strong>${solution.status}</strong>.</p>`;
+            }
+            solutionHtml += '</div>';
+            resultsDiv.innerHTML += solutionHtml;
+            
+            // --- Mostrar Iteraciones en secciones colapsables ---
+            let iterationsHtml = '<h2>Detalles de Iteraciones</h2>';
+            solution.iterations.forEach((iter, index) => {
+                iterationsHtml += `<details ${index === solution.iterations.length - 1 ? 'open' : ''}>
+                    <summary>${iter.name}</summary>
+                    <div class="iteration-content">
+                    <table><thead><tr><th>Base</th>`;
+                
+                const numCols = iter.tableau[0].length - 1;
+                for(let i=0; i<numCols; i++) iterationsHtml += `<th>x<sub>${i+1}</sub></th>`;
+                iterationsHtml += '<th>RHS</th></tr></thead><tbody>';
+
+                iter.tableau[0].forEach((val, j) => {
+                    if (j === 0) iterationsHtml += '<tr><td>Z</td>';
+                    const isPivotCol = j === iter.pivotCol;
+                    iterationsHtml += `<td class="${isPivotCol ? 'pivot-col' : ''}">${val.toFixed(2)}</td>`;
+                });
+                iterationsHtml += '</tr>';
+
+                for(let i = 1; i < iter.tableau.length; i++){
+                    const isPivotRow = (i-1) === iter.pivotRow;
+                    iterationsHtml += `<tr class="${isPivotRow ? 'pivot-row' : ''}"><td>x<sub>${iter.basis[i-1]+1}</sub></td>`;
+                    iter.tableau[i].forEach((val, j) => {
+                        const isPivot = isPivotRow && j === iter.pivotCol;
+                        const isPivotCol = j === iter.pivotCol;
+                        iterationsHtml += `<td class="${isPivot ? 'pivot' : (isPivotCol ? 'pivot-col' : '')}">${val.toFixed(2)}</td>`;
+                    });
+                    iterationsHtml += '</tr>';
+                }
+                iterationsHtml += '</tbody></table></div></details>';
+            });
+            resultsDiv.innerHTML += iterationsHtml;
+        }
+    </script>
+</body>
+</html>
